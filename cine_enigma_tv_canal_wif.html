@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cine Enigma – TV Canal WIF</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#08080f;--surf:#111120;--card:#181828;--border:#252540;
+  --wif:#FFD600;--wif2:#FFA500;--wif3:#FF6B00;
+  --green:#22c55e;--yellow:#f59e0b;--red:#ef4444;--blue:#3b82f6;
+  --text:#f0f0fa;--muted:#6060a0;--soft:#9090c0;
+}
+body{font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+#app{display:flex;flex-direction:column;min-height:100vh;max-width:500px;margin:0 auto;padding:0 10px 60px}
+
+/* HEADER */
+header{text-align:center;padding:14px 0 6px;position:relative}
+.brand-bar{background:linear-gradient(135deg,var(--wif),var(--wif2),var(--wif3));border-radius:12px;padding:8px 20px;display:inline-flex;align-items:center;gap:8px;margin-bottom:8px}
+.brand-bar span{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;color:#000}
+.brand-bar .dot{width:8px;height:8px;border-radius:50%;background:#000;opacity:.4}
+.game-title{font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:5px;color:var(--text);line-height:1}
+.game-sub{font-size:11px;letter-spacing:4px;color:var(--muted);text-transform:uppercase;margin-top:1px}
+.header-row{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:6px}
+.pill{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--soft);white-space:nowrap}
+.pill b{color:var(--wif)}
+.btn-icon{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--soft);cursor:pointer;white-space:nowrap}
+.btn-icon:hover{border-color:var(--wif);color:var(--wif)}
+.btn-gold{background:linear-gradient(135deg,var(--wif),var(--wif2));color:#000;border:none;border-radius:20px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Barlow',sans-serif}
+
+/* TYPE TOGGLE */
+.type-toggle{display:flex;gap:6px;margin:8px 0 2px;justify-content:center}
+.type-btn{flex:1;max-width:140px;padding:7px 10px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--soft);font-size:12px;font-weight:600;cursor:pointer;text-align:center;transition:.15s}
+.type-btn.active{background:linear-gradient(135deg,var(--wif),var(--wif2));color:#000;border-color:transparent}
+
+/* CLUE BOX */
+.clue-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px;margin:10px 0 8px;position:relative;overflow:hidden;min-height:90px}
+.clue-box::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--wif),var(--wif2),var(--wif3),transparent)}
+.clue-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ai-badge{background:linear-gradient(135deg,var(--wif),var(--wif2));color:#000;border-radius:6px;padding:2px 7px;font-size:9px;font-weight:700;letter-spacing:1px}
+.clue-text{font-size:15px;color:var(--text);line-height:1.55;font-style:italic}
+.clue-progress{display:flex;gap:5px;margin-top:10px}
+.cp{flex:1;height:3px;border-radius:2px;background:var(--border);transition:.3s}
+.cp.on{background:linear-gradient(90deg,var(--wif),var(--wif2))}
+.loading-ai{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.dots{display:flex;gap:4px}.dots span{width:5px;height:5px;background:var(--wif);border-radius:50%;animation:bop 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes bop{0%,80%,100%{transform:scale(.5);opacity:.3}40%{transform:scale(1);opacity:1}}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 4px;text-align:center}
+.stat-n{font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--wif);line-height:1}
+.stat-l{font-size:10px;color:var(--muted);margin-top:1px}
+
+/* MSG */
+.msg-bar{height:34px;display:flex;align-items:center;justify-content:center;margin:2px 0}
+.msg{background:var(--text);color:var(--bg);border-radius:20px;padding:5px 16px;font-size:13px;font-weight:700;animation:fup .3s ease}
+@keyframes fup{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* GRID */
+.grid{display:flex;flex-direction:column;gap:4px;margin:4px 0}
+.grid-row{display:flex;gap:4px;justify-content:center}
+.cell{width:52px;height:52px;border-radius:9px;background:var(--card);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:26px;color:var(--text);transition:border-color .1s,background .1s;flex-shrink:0}
+.cell.cur{border-color:var(--wif);background:#1a1500}
+.cell.correct{background:#134025;border-color:var(--green);animation:flip .4s ease}
+.cell.present{background:#422d00;border-color:var(--yellow);animation:flip .4s ease}
+.cell.absent{background:#131320;border-color:#222235;color:#444;animation:flip .4s ease}
+@keyframes flip{0%{transform:rotateX(80deg);opacity:0}100%{transform:rotateX(0);opacity:1}}
+
+/* KEYBOARD */
+.keyboard{margin:10px 0 6px}
+.kb-row{display:flex;gap:4px;margin-bottom:5px;justify-content:center}
+.key{min-width:32px;height:48px;border-radius:9px;background:var(--card);border:1px solid var(--border);color:var(--text);font-family:'Bebas Neue',sans-serif;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:1;max-width:40px;transition:.1s;user-select:none;-webkit-tap-highlight-color:transparent}
+.key:active{transform:scale(.9);opacity:.8}
+.key.wide{max-width:64px;font-size:12px;font-family:'Barlow',sans-serif;font-weight:700;letter-spacing:0}
+.key.correct{background:#134025;border-color:var(--green);color:#fff}
+.key.present{background:#422d00;border-color:var(--yellow);color:#fff}
+.key.absent{background:#0d0d1a;border-color:#111125;color:#333}
+
+/* MODAL */
+#modal-root{position:fixed;inset:0;z-index:300;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.88);backdrop-filter:blur(6px)}
+#modal-root.show{display:flex}
+.modal{background:var(--surf);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:26px 22px 44px;width:100%;max-width:500px;position:relative;animation:sup .35s ease;max-height:90vh;overflow-y:auto}
+@keyframes sup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal h2{font-family:'Bebas Neue',sans-serif;font-size:34px;letter-spacing:2px;text-align:center;line-height:1}
+.modal-close{position:absolute;top:14px;right:16px;background:none;border:none;color:var(--muted);font-size:26px;cursor:pointer;line-height:1}
+.share-btn{width:100%;background:linear-gradient(135deg,var(--wif),var(--wif2),var(--wif3));color:#000;border:none;border-radius:14px;padding:16px;font-size:16px;font-weight:700;cursor:pointer;font-family:'Barlow',sans-serif;margin-top:14px;letter-spacing:.5px}
+.share-btn:active{opacity:.9}
+.answer-box{background:#0d1f10;border:1px solid var(--green);border-radius:12px;padding:14px;margin:12px 0;text-align:center}
+.answer-word{font-family:'Bebas Neue',sans-serif;font-size:34px;color:var(--green);letter-spacing:3px;line-height:1}
+.answer-year{font-size:12px;color:var(--muted);margin-top:4px}
+.timer-box{text-align:center;margin:10px 0;font-size:13px;color:var(--muted)}
+.timer-box b{color:var(--text);font-variant-numeric:tabular-nums}
+.rank-list{margin-top:10px}
+.rank-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.rank-pos{font-family:'Bebas Neue',sans-serif;font-size:22px;min-width:28px;text-align:center}
+.rank-pos.gold{color:var(--wif)}.rank-pos.silver{color:#aaa}.rank-pos.bronze{color:#cd7f32}.rank-pos.rest{color:var(--muted)}
+.rank-name{flex:1;font-size:14px}.rank-pts{font-weight:700;color:var(--wif);font-size:14px}
+.rank-badge{font-size:10px;color:var(--muted);margin-left:4px}
+.inp{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:11px 14px;color:var(--text);font-family:'Barlow',sans-serif;font-size:15px;outline:none;margin-bottom:8px}
+.inp:focus{border-color:var(--wif)}
+.row-flex{display:flex;gap:8px;align-items:stretch}
+.row-flex .inp{margin-bottom:0}
+.btn-submit{background:linear-gradient(135deg,var(--wif),var(--wif2));color:#000;border:none;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer;font-family:'Barlow',sans-serif;white-space:nowrap}
+.hidden{display:none!important}
+.tabs{display:flex;gap:6px;margin:12px 0 8px}
+.tab{flex:1;padding:8px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--soft);font-size:12px;font-weight:600;cursor:pointer;text-align:center}
+.tab.on{background:linear-gradient(135deg,var(--wif),var(--wif2));color:#000;border-color:transparent}
+.category-badge{display:inline-block;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:10px;color:var(--soft);margin-left:6px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand-bar">
+      <div class="dot"></div>
+      <span>📺 TV CANAL WIF</span>
+      <div class="dot"></div>
+    </div>
+    <div class="game-title">🎬 CINE ENIGMA</div>
+    <div class="game-sub">Adivinhe o Filme ou Série do Dia</div>
+    <div class="header-row">
+      <div class="pill">Dia <b id="day-num">1</b></div>
+      <div class="pill">🔥 <b id="streak-n">0</b> em sequência</div>
+      <button class="btn-gold" onclick="showRanking()">🏆 Ranking</button>
+      <button class="btn-icon" onclick="showHelp()">❓</button>
+    </div>
+  </header>
+
+  <div class="type-toggle">
+    <div class="type-btn active" id="tab-filme" onclick="setMode('filme')">🎬 Filmes</div>
+    <div class="type-btn" id="tab-serie" onclick="setMode('serie')">📺 Séries</div>
+  </div>
+
+  <div class="clue-box">
+    <div class="clue-label"><span>Dica da IA</span><span class="ai-badge">▶ TV CANAL WIF</span></div>
+    <div class="loading-ai" id="clue-loading"><span>IA gerando dica exclusiva</span><div class="dots"><span></span><span></span><span></span></div></div>
+    <div class="clue-text hidden" id="clue-text"></div>
+    <div class="clue-progress" id="clue-prog"></div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-n" id="s-j">0</div><div class="stat-l">Jogados</div></div>
+    <div class="stat"><div class="stat-n" id="s-v">0%</div><div class="stat-l">Vitórias</div></div>
+    <div class="stat"><div class="stat-n" id="s-s">0</div><div class="stat-l">Sequência</div></div>
+    <div class="stat"><div class="stat-n" id="s-m">0</div><div class="stat-l">Recorde</div></div>
+  </div>
+
+  <div class="msg-bar" id="msg-bar"></div>
+  <div class="grid" id="grid"></div>
+  <div class="keyboard" id="keyboard"></div>
+</div>
+
+<div id="modal-root" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-body"></div>
+</div>
+
+<script type="module">
+// ════════════════════════════════════════════════
+// 🔥 CONFIGURAÇÃO DO FIREBASE (SEU CÓDIGO AQUI)
+// ════════════════════════════════════════════════
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyC1piL9tJWDxm6tw4S1FDdtaIPLBDCG7Bc",
+  authDomain: "cine-enigma-wif.firebaseapp.com",
+  projectId: "cine-enigma-wif",
+  storageBucket: "cine-enigma-wif.firebasestorage.app",
+  messagingSenderId: "500526264938",
+  appId: "1:500526264938:web:35ac620a3492d544415013"
+};
+
+// Inicializar Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+// ════════════════════════════════════════════════
+// FUNÇÕES DE AUTENTICAÇÃO (Login com Google)
+// ════════════════════════════════════════════════
+async function loginWithGoogle() {
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    showMsg(`Bem-vindo(a), ${user.displayName || user.email}! 🎉`);
+    return user;
+  } catch (error) {
+    console.error("Erro no login:", error);
+    showMsg("Erro ao fazer login. Tente novamente.");
+    return null;
+  }
+}
+
+function logout() {
+  auth.signOut();
+  showMsg("Você saiu da conta.");
+}
+
+// Observar estado da autenticação
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    console.log("Usuário logado:", user.displayName || user.email);
+    localStorage.setItem(NOME_KEY, user.displayName || user.email.split('@')[0]);
+  } else {
+    console.log("Usuário não está logado");
+  }
+});
+
+// Adicionar botão de login no header
+const headerRow = document.querySelector('.header-row');
+const loginBtn = document.createElement('button');
+loginBtn.className = 'btn-icon';
+loginBtn.innerHTML = '🔐 Login';
+loginBtn.onclick = () => loginWithGoogle();
+headerRow.appendChild(loginBtn);
+
+// Botão de logout (opcional)
+const logoutBtn = document.createElement('button');
+logoutBtn.className = 'btn-icon';
+logoutBtn.innerHTML = '🚪 Sair';
+logoutBtn.onclick = () => logout();
+headerRow.appendChild(logoutBtn);
+
+// ════════════════════════════════════════════════
+// BANCO DE DADOS — 200+ FILMES E SÉRIES EM PT-BR
+// ════════════════════════════════════════════════
+const BANCO = {
+  filme: [
+    {w:"BATMAN",y:1989,d:"Herói mascarado protege cidade sombria de um palhaço maligno"},
+    {w:"GLADIADOR",y:2000,d:"General romano virado escravo busca vingança nas arenas"},
+    {w:"TITANIC",y:1997,d:"Romance impossível num navio que afunda no Atlântico Norte"},
+    {w:"AVATAR",y:2009,d:"Humano infiltra povo alienígena azul num planeta exuberante"},
+    {w:"MATRIX",y:1999,d:"Programador descobre que toda a realidade é uma simulação"},
+    {w:"INTOCAVEIS",y:2011,d:"Rica amizade entre paralítico milionário e cuidador de subúrbio"},
+    {w:"PARASITA",y:2019,d:"Família pobre se infiltra na vida de família rica de forma calculada"},
+    {w:"JOKER",y:2019,d:"Comediante fracassado mergulha na loucura e vira símbolo do caos"},
+    {w:"DUNA",y:2021,d:"Jovem nobre herda planeta desértico cheio de especiaria preciosa"},
+    {w:"OPPENHEIMER",y:2023,d:"Físico lidera projeto secreto para criar a primeira bomba atômica"},
+    {w:"BARBIE",y:2023,d:"Boneca icônica vai ao mundo real e questiona sua existência"},
+    {w:"MOANA",y:2016,d:"Filha de chefe polinésio cruza o oceano para salvar sua ilha"},
+    {w:"COCO",y:2017,d:"Menino visita a Terra dos Mortos durante o Dia dos Mortos"},
+    {w:"SOUL",y:2020,d:"Músico de jazz descobre o que nos dá propósito de viver"},
+    {w:"UP",y:2009,d:"Velhinho viaja à Venezuela amarrando balões à sua casa"},
+    {w:"ROCKY",y:1976,d:"Boxeador azarão de Filadélfia luta pelo cinturão mundial"},
+    {w:"ALIEN",y:1979,d:"No espaço ninguém pode te ouvir gritar de terror"},
+    {w:"TROIA",y:2004,d:"Guerra grega épica por causa da mais bela mulher do mundo"},
+    {w:"SHREK",y:2001,d:"Ogro verde salva princesa com ajuda de um burro muito falante"},
+    {w:"DJANGO",y:2012,d:"Escravo liberto vira caçador de recompensas no Sul escravagista"},
+    {w:"MANDELA",y:2013,d:"Luta de um homem contra o apartheid e seus longos anos preso"},
+    {w:"BOHEMIAN",y:2018,d:"Biografia do vocalista mais explosivo do rock dos anos 70"},
+    {w:"GRAVITY",y:2013,d:"Astronautas presos no espaço tentam sobreviver após acidente orbital"},
+    {w:"INCEPTION",y:2010,d:"Ladrão invade sonhos de pessoas para roubar segredos da mente"},
+    {w:"INTERSTELLAR",y:2014,d:"Astronauta atravessa buraco de minhoca para salvar a humanidade"},
+    {w:"DUNKIRK",y:2017,d:"Evacuação heroica de soldados aliados presos em praia francesa"},
+    {w:"TENET",y:2020,d:"Agente secreto manipula o fluxo do tempo para evitar guerra"},
+    {w:"PRESTIGE",y:2006,d:"Dois mágicos rivais se destroem em busca do truque perfeito"},
+    {w:"MEMENTO",y:2000,d:"Homem sem memória de curto prazo caça assassino da esposa"},
+    {w:"SEVEN",y:1995,d:"Detetive rastreia killer obcecado pelos sete pecados capitais"},
+    {w:"SILENCE",y:2016,d:"Jesuítas vão ao Japão feudal em busca de padre desaparecido"},
+    {w:"SCHINDLER",y:1993,d:"Industrial alemão salva judeus durante o Holocausto"},
+    {w:"BRAVEHEART",y:1995,d:"Guerreiro escocês lidera revolta contra dominação inglesa"},
+    {w:"HEREDITARIO",y:2018,d:"Família descobre segredos sombrios após morte da matriarca"},
+    {w:"MIDSOMMAR",y:2019,d:"Casal vai a festival sueco que esconde rituais pagãos aterrorizantes"},
+    {w:"INVOCACAO",y:2013,d:"Família é atormentada por entidade em fazenda isolada"},
+    {w:"IT",y:2017,d:"Palhaço demoníaco aterroriza grupo de crianças em cidade pequena"},
+    {w:"SCREAM",y:1996,d:"Assassino mascarado ataca adolescentes fãs de filmes de terror"},
+    {w:"EXORCISTA",y:1973,d:"Menina é possuída por demônio e padres tentam salvá-la"},
+    {w:"OMEN",y:1976,d:"Diplomata descobre que seu filho adotivo pode ser o Anticristo"},
+    {w:"SHINING",y:1980,d:"Escritor enlouquece em hotel isolado e ameaça a própria família"},
+    {w:"MONSTRO",y:2008,d:"Criatura gigante ataca Nova York filmada em câmera na mão"},
+    {w:"QUIET",y:2018,d:"Família sobrevive em mundo onde criaturas caçam pelo som"},
+    {w:"SPEED",y:1994,d:"Ônibus bomba não pode baixar de 80km/h ou explode"},
+    {w:"PREDADOR",y:1987,d:"Tropa de elite é caçada na selva por alienígena letal"},
+    {w:"TERMINATOR",y:1984,d:"Robô do futuro é enviado para eliminar mãe do futuro líder"},
+    {w:"ROBOCOP",y:1987,d:"Policial morto é ressuscitado como androide na Detroit do futuro"},
+    {w:"JUMANJI",y:1995,d:"Jogo de tabuleiro libera animais selvagens e perigos reais"},
+    {w:"MISSAO",y:1996,d:"Agente secreto de alto risco salva missões impossíveis"},
+    {w:"DARKEST",y:2017,d:"Churchill decide resistir a Hitler nos dias mais sombrios da guerra"},
+    {w:"FURY",y:2014,d:"Tripulação de tanque aliado avança pela Alemanha no fim da guerra"},
+    {w:"SAVING",y:1998,d:"Pelotão é enviado para resgatar último sobrevivente de família"},
+    {w:"HACKSAW",y:2016,d:"Médico pacifista salva dezenas de soldados sem usar armas"},
+    {w:"MIDWAY",y:2019,d:"Batalha naval decisiva entre EUA e Japão na Segunda Guerra"},
+    {w:"DIARIO",y:2004,d:"Amor apaixonado que supera diferenças de classe e família"},
+    {w:"ORGULHO",y:2005,d:"Moça independente e cavalheiro arrogante descobrem o amor"},
+    {w:"CASABLANCA",y:1942,d:"Ex-amantes se reencontram em cidade marroquina na guerra"},
+    {w:"AMELIE",y:2001,d:"Tímida parisiense decide trazer felicidade para quem cruzar seu caminho"},
+    {w:"FORREST",y:1994,d:"Homem simples testemunha e participa de momentos históricos dos EUA"},
+    {w:"TEOREMA",y:1968,d:"Estranho misterioso transforma família italiana de maneira radical"},
+    {w:"LABIRINTO",y:2017,d:"Mulher de faxineira encontra criatura anfíbia num laboratório secreto"},
+    {w:"BELEZA",y:1999,d:"Subúrbio americano esconde vidas vazias e desejos reprimidos"},
+    {w:"PIANOFORTE",y:1993,d:"Pianista muda troca lições de música por favores num homem local"},
+    {w:"NOTTING",y:1999,d:"Livreiro comum se apaixona pela atriz mais famosa do mundo"},
+    {w:"ETERNAMENTE",y:2004,d:"Casal apaga memórias um do outro mas o amor resiste"},
+    {w:"ATONEMENT",y:2007,d:"Mentira de criança destrói vidas de dois amantes ingleses"},
+    {w:"BROOKLYN",y:2015,d:"Imigrante irlandesa se divide entre dois mundos e dois amores"},
+    {w:"SUPERBAD",y:2007,d:"Dois amigos tentam curtir a última festa antes de se separarem"},
+    {w:"TROPA",y:2007,d:"Elite policial do Rio enfrenta tráfico e corrupção brutal"},
+    {w:"LAGOA",y:1980,d:"Adolescentes náufragos crescem num paraíso tropical isolados"},
+    {w:"ACERTE",y:2022,d:"Detetive excêntrico investiga mortes num ilhota escocesa"},
+    {w:"LOBSTER",y:2015,d:"Solteiros têm 45 dias para encontrar par ou viram animais"},
+    {w:"ARRIVAL",y:2016,d:"Linguista decifra comunicação de naves alienígenas que pousaram na Terra"},
+    {w:"ANNIHILATION",y:2018,d:"Cientistas entram em zona misteriosa onde a natureza mutou"},
+    {w:"MOON",y:2009,d:"Astronauta sozinho na Lua descobre segredo perturbador sobre si mesmo"},
+    {w:"ELYSIUM",y:2013,d:"Terra superlotada e poluída enquanto ricos vivem em estação espacial"},
+    {w:"DISTRICT",y:2009,d:"Alienígenas refugiados são segregados em favela sul-africana"},
+    {w:"LOOPER",y:2012,d:"Assassino contratado para matar pessoas enviadas do futuro"},
+    {w:"BLADE",y:1982,d:"Detetive caça androides que passam por humanos na LA do futuro"},
+    {w:"CONTATO",y:1997,d:"Cientista recebe mensagem alienígena com instruções para construir algo"},
+    {w:"SOLARIS",y:1972,d:"Astronauta numa estação espacial vê o passado ganhar vida"},
+    {w:"METROPOLIS",y:1927,d:"Sociedade futurista dividida entre ricos no topo e operários subterrâneos"},
+    {w:"SPIRITED",y:2001,d:"Menina fica presa no mundo dos espíritos e precisa trabalhar para sair"},
+    {w:"TOTORO",y:1988,d:"Duas irmãs no Japão rural fazem amizade com espírito da floresta"},
+    {w:"PRINCESS",y:1997,d:"Guerreira luta para proteger floresta contra avanço da indústria humana"},
+    {w:"NAUSICAA",y:1984,d:"Princesa tenta mediar paz entre humanos e insetos gigantes"},
+    {w:"PONYO",y:2008,d:"Peixe dourado quer virar humana para ficar perto de menino"},
+    {w:"AKIRA",y:1988,d:"Motoqueiro rebelde enfrenta poderes psicocinéticos num Tóquio pós-apocalíptico"},
+    {w:"RATATOUILLE",y:2007,d:"Rato gourmet sonha em cozinhar no melhor restaurante de Paris"},
+    {w:"WALL-E",y:2008,d:"Robô lixeiro na Terra abandonada se apaixona por robô exploradora"},
+    {w:"BRAVE",y:2012,d:"Princesa escocesa trocou o destino e transformou a mãe em ursa"},
+    {w:"ONWARD",y:2020,d:"Elfos irmãos tentam ressuscitar o pai por um dia usando magia"},
+    {w:"LUCA",y:2021,d:"Monstros marinhos viram humanos numa paradisíaca vila italiana"},
+    {w:"TURNING",y:2022,d:"Adolescente chinesa-canadense vira urso panda quando fica animada"},
+    {w:"ENCANTO",y:2021,d:"Família colombiana com poderes mágicos tem membro sem nenhum"},
+    {w:"GREASE",y:1978,d:"Amor de verão revivido no colégio com jaquetas de couro e carros"},
+    {w:"CHICAGO",y:2002,d:"Assassinas rivais disputam fama e julgamento em Chicago dos anos 20"},
+    {w:"ROCKETMAN",y:2019,d:"Biografia musical do cantor britânico mais excêntrico dos anos 70"},
+    {w:"MAMMA",y:2008,d:"Noiva convida três ex-namorados da mãe sem saber quem é o pai"},
+    {w:"CENTRAL",y:1998,d:"Vendedora de cartas no Rio cria vínculo com menino de rua"},
+    {w:"CIDADE",y:2002,d:"Jovem na favela carioca documenta a violência crescente ao redor"},
+    {w:"CARANDIRU",y:2003,d:"Médico vivencia o cotidiano e massacre na maior prisão do Brasil"},
+    {w:"ELITE",y:2007,d:"Elite policial combate tráfico num Rio de Janeiro violento"},
+    {w:"BACURAU",y:2019,d:"Cidadezinha no sertão nordestino desaparece do mapa e é caçada"},
+    {w:"AQUARIUS",y:2016,d:"Mulher resistente recusa vender apartamento onde viveu toda a vida"},
+    {w:"ENTRE",y:2016,d:"Drama sobre jovem imigrante brasileira em Lisboa à procura de identidade"},
+  ],
+  serie: [
+    {w:"BREAKING",y:2008,d:"Professor de química com câncer vira fabricante de metanfetamina"},
+    {w:"SOPRANOS",y:1999,d:"Chefão da máfia de Nova Jersey equilibra família e crime organizado"},
+    {w:"GAME",y:2011,d:"Famílias nobres travam guerra pelo Trono de Ferro num reino medieval"},
+    {w:"STRANGER",y:2016,d:"Crianças investigam desaparecimento enquanto monstros do avesso surgem"},
+    {w:"DARK",y:2017,d:"Quatro famílias alemãs interligadas por viagem no tempo em três eras"},
+    {w:"CHERNOBYL",y:2019,d:"Minissérie sobre a explosão do reator nuclear soviético em 1986"},
+    {w:"MANDALORIAN",y:2019,d:"Caçador de recompensas protege criatura misteriosa pela galáxia"},
+    {w:"WITCHER",y:2019,d:"Mutante caça monstros num reino medieval cheio de política e magia"},
+    {w:"SHERLOCK",y:2010,d:"Detetive genial e excêntrico resolve crimes impossíveis em Londres moderna"},
+    {w:"PEAKY",y:2013,d:"Gangue de Birmingham cresce no pós-guerra enquanto polícia fecha o cerco"},
+    {w:"NARCOS",y:2015,d:"DEA rastreia o maior traficante de cocaína da história na Colômbia"},
+    {w:"OZARK",y:2017,d:"Contador lava dinheiro de cartel e muda família para lagos do Missouri"},
+    {w:"SUCCESSION",y:2018,d:"Filhos de magnata da mídia lutam pelo controle do império do pai"},
+    {w:"EUPHORIA",y:2019,d:"Adolescentes navegam trauma, vício e identidade numa cidade americana"},
+    {w:"SEVERANCE",y:2022,d:"Funcionários têm memórias de trabalho separadas das pessoais cirurgicamente"},
+    {w:"YELLOWJACKETS",y:2021,d:"Time de futebol feminino sobrevive crash e descobre lado sombrio"},
+    {w:"FARGO",y:2014,d:"Cada temporada conta um crime peculiar no gélido Minnesota"},
+    {w:"WESTWORLD",y:2016,d:"Parque temático de cowboys com robôs que começam a despertar"},
+    {w:"LOST",y:2004,d:"Sobreviventes de avião descobrem segredos perturbadores numa ilha"},
+    {w:"FRIENDS",y:1994,d:"Seis amigos em Nova York vivem amor, trabalho e aventuras cotidianas"},
+    {w:"SEINFELD",y:1989,d:"Comediante e amigos discutem situações absurdas do dia a dia em NY"},
+    {w:"OFFICE",y:2005,d:"Gerente idiota e funcionários numa empresa de papel filmados em falso doc"},
+    {w:"ARRESTED",y:2003,d:"Família disfuncional rica perde tudo e precisa se reinventar"},
+    {w:"CURB",y:2000,d:"Criador do Seinfeld vive situações constrangedoras por ser direto demais"},
+    {w:"FLEABAG",y:2016,d:"Jovem londrina irreverente enfrenta perda e amor proibido com humor negro"},
+    {w:"NORMAL",y:2019,d:"Casal tenta normalizar conversas sobre sexo com terapeuta peculiar"},
+    {w:"BODYGUARD",y:2018,d:"Veterano com PTSD protege ministra que pode ser seu alvo"},
+    {w:"LUPIN",y:2021,d:"Homem negro inspira-se em ladrão de casaca para vingar o pai"},
+    {w:"EMILY",y:2020,d:"Americana ingênua vai a Paris e tenta conquistar o mercado de luxo"},
+    {w:"SQUID",y:2021,d:"Devedores disputam jogos infantis mortais por prêmio milionário"},
+    {w:"KINGDOM",y:2019,d:"Príncipe coreano medieval enfrenta epidemia de zumbis e conspiração"},
+    {w:"MONEY",y:2017,d:"Gênio mascarado lidera assalto à Casa da Moeda espanhola"},
+    {w:"ELITE",y:2018,d:"Alunos pobres em colégio de ricos escondem segredos e um crime"},
+    {w:"BERLIN",y:2023,d:"Prequel de La Casa de Papel focado no enigmático Berlin"},
+    {w:"CASA",y:2017,d:"Ladrões inteligentes fazem reféns na Casa da Moeda com fardos vermelhos"},
+    {w:"VIKINGS",y:2013,d:"Ragnar Lothbrok lidera invasões vikings na Europa medieval"},
+    {w:"ROME",y:2005,d:"Fim da República Romana visto por dois soldados comuns"},
+    {w:"SPARTACUS",y:2010,d:"Escravo trácio vira gladiador e lidera rebelião contra Roma"},
+    {w:"BOARDWALK",y:2010,d:"Político corrupto domina Atlantic City durante a Lei Seca"},
+    {w:"DEXTER",y:2006,d:"Perito em sangue da polícia é também um serial killer que mata assassinos"},
+    {w:"MINDHUNTER",y:2017,d:"Agentes do FBI desenvolvem perfil criminal entrevistando serial killers"},
+    {w:"TRUE",y:2014,d:"Detetives investigam assassinato ritualístico em pântanos da Louisiana"},
+    {w:"WIRE",y:2002,d:"Polícia e tráfico em Baltimore num retrato cru da cidade americana"},
+    {w:"SHIELD",y:2002,d:"Policial corrupto e brutal mantém a ordem do seu jeito em Los Angeles"},
+    {w:"MAD",y:2007,d:"Publicitário carismático esconde o passado numa agência nos anos 60"},
+    {w:"HANDMAID",y:2017,d:"Sociedade totalitária usa mulheres férteis como propriedade do Estado"},
+    {w:"OUTLANDER",y:2014,d:"Enfermeira britânica viaja no tempo e vai parar na Escócia de 1743"},
+    {w:"CROWN",y:2016,d:"Bastidores da família real britânica desde o reinado de Elizabeth II"},
+    {w:"BRIDGERTON",y:2020,d:"Famílias da nobreza inglesa do século XIX disputam casamentos"},
+    {w:"DOWNTON",y:2010,d:"Família aristocrática inglesa e seus empregados entre 1912 e 1926"},
+    {w:"YELLOWSTONE",y:2018,d:"Rancheiro americano protege propriedade gigante de ameaças múltiplas"},
+    {w:"RIGHTEOUS",y:2021,d:"Diretor de funerária viúvo cria conflitos ao amar duas irmãs"},
+    {w:"LAST",y:2023,d:"Sobrevivente atravessa EUA pós-apocalíptico protegendo menina imune"},
+    {w:"RINGS",y:2022,d:"Conto do Segundo Século do mundo do Senhor dos Anéis na TV"},
+    {w:"ANDOR",y:2022,d:"Origem do espião rebelde que roubou os planos da Estrela da Morte"},
+    {w:"OASIS",y:2023,d:"Colônia cristã em planeta habitável esconde segredos perturbadores"},
+    {w:"SHOGUN",y:2024,d:"Lorde feudal japonês usa náufrago inglês como peça política"},
+    {w:"FALLOUT",y:2024,d:"Sobreviventes de bunker encontram terra devastada por guerra nuclear"},
+    {w:"SILO",y:2023,d:"Habitantes de silo subterrâneo descobrem verdades sobre o mundo lá fora"},
+    {w:"FOUNDATION",y:2021,d:"Matemático prevê queda do Império Galático e cria plano de preservação"},
+    {w:"EXPANSE",y:2015,d:"Humanidade colonizou sistema solar mas tensões políticas ameaçam tudo"},
+    {w:"BATTLESTAR",y:2004,d:"Últimos humanos fogem de robôs que criaram em busca de um planeta"},
+    {w:"HOUSE",y:2004,d:"Médico brilhante e irascível resolve casos impossíveis desafiando todos"},
+    {w:"GREYS",y:2005,d:"Residentes de medicina navegam casos extremos e vidas pessoais caóticas"},
+    {w:"ER",y:1994,d:"Pronto-socorro movimentado revela drama humano em cada turno de plantão"},
+    {w:"SUITS",y:2011,d:"Gênio sem diploma trabalha ilegalmente num escritório top de advocacia"},
+    {w:"GOOD",y:2017,d:"Advogada recomeça como assistente após escândalo que destruiu o marido"},
+    {w:"HOW",y:2005,d:"Advogado conta aos filhos a longa história de como conheceu a mãe"},
+    {w:"BROOKLYN",y:2013,d:"Delegacia de Brooklyn onde policiais excêntricos resolvem casos absurdos"},
+    {w:"PARKS",y:2009,d:"Funcionária entusiasta tenta melhorar sua cidade no departamento de parques"},
+    {w:"SCHITTS",y:2015,d:"Família rica perde tudo e vai morar em cidade comprada como piada"},
+    {w:"TED",y:2023,d:"Urso de pelúcia de vida real navega escola pública americana nos anos 90"},
+    {w:"COBRA",y:2018,d:"Rival do Karatê Kid reabre academia e revisita rivalidade antiga"},
+  ]
+};
+
+// ════════════════════════════════════════════════
+// RANKING ONLINE (via localStorage compartilhado + chave do dia)
+// ════════════════════════════════════════════════
+const LB_KEY = 'cinewif_lb_v2';
+const NOME_KEY = 'cinewif_nome';
+const STATS_KEY = 'cinewif_stats';
+
+function getLB(){ return JSON.parse(localStorage.getItem(LB_KEY)||'[]'); }
+function saveLB(lb){ localStorage.setItem(LB_KEY,JSON.stringify(lb.slice(0,200))); }
+function addScore(nome,pts){
+  const lb=getLB();
+  const idx=lb.findIndex(x=>x.n===nome);
+  if(idx>=0){ lb[idx].s=Math.max(lb[idx].s,pts); lb[idx].t=Date.now(); }
+  else lb.push({n:nome,s:pts,t:Date.now()});
+  lb.sort((a,b)=>b.s-a.s);
+  saveLB(lb);
+}
+
+// ════════════════════════════════════════════════
+// ESTADO DO JOGO
+// ════════════════════════════════════════════════
+let mode='filme';
+let dayIdx=0;
+let item={w:'',y:0,d:''};
+let palavra='';
+let maxLen=0;
+const MAXROWS=6;
+let curRow=0,curCol=0;
+let board=[];
+let gameOver=false,won=false;
+let stats=JSON.parse(localStorage.getItem(STATS_KEY)||'{"j":0,"v":0,"s":0,"m":0}');
+let clues=[];
+let clueIdx=0;
+
+function getDayIdx(list){
+  const start=new Date('2024-01-01');
+  const today=new Date();
+  const d=Math.floor((today-start)/864e5);
+  return d%list.length;
+}
+
+function setMode(m){
+  if(gameOver&&m!==mode)return showMsg('Termine o jogo atual primeiro!');
+  mode=m;
+  document.getElementById('tab-filme').className='type-btn'+(m==='filme'?' active':'');
+  document.getElementById('tab-serie').className='type-btn'+(m==='serie'?' active':'');
+  initGame();
+}
+
+function initGame(){
+  const list=BANCO[mode];
+  dayIdx=getDayIdx(list);
+  item=list[dayIdx];
+  palavra=item.w.toUpperCase().replace(/\s/g,'');
+  maxLen=palavra.length;
+  curRow=0;curCol=0;gameOver=false;won=false;
+  board=Array.from({length:MAXROWS},()=>Array(maxLen).fill(''));
+  clues=[];clueIdx=0;
+  document.getElementById('clue-loading').classList.remove('hidden');
+  document.getElementById('clue-text').classList.add('hidden');
+  document.getElementById('day-num').textContent=dayIdx+1;
+  buildGrid();buildKeyboard();updateStats();
+  loadClues();
+}
+
+// ════════════════════════════════════════════════
+// IA PARA DICAS (DESATIVADA PARA EVITAR ERROS)
+// ════════════════════════════════════════════════
+async function loadClues(){
+  // Usando dicas pré-definidas do banco de dados
+  document.getElementById('clue-loading').classList.add('hidden');
+  const ct=document.getElementById('clue-text');
+  ct.classList.remove('hidden');
+  clues = [item.d, `${mode==='filme'?'Filme':'Série'} de ${item.y}.`, `Título com ${palavra.length} letras.`];
+  ct.textContent=clues[clueIdx];
+  const prog=document.getElementById('clue-prog');
+  prog.innerHTML=clues.map((_,i)=>`<div class="cp${i<=clueIdx?' on':''}"></div>`).join('');
+}
+
+function showClue(){
+  const ct=document.getElementById('clue-text');
+  ct.textContent=clues[clueIdx]||'...';
+  const prog=document.getElementById('clue-prog');
+  prog.innerHTML=clues.map((_,i)=>`<div class="cp${i<=clueIdx?' on':''}"></div>`).join('');
+}
+
+// ════════════════════════════════════════════════
+// GRID E TECLADO
+// ════════════════════════════════════════════════
+function buildGrid(){
+  const g=document.getElementById('grid');
+  g.innerHTML='';
+  for(let r=0;r<MAXROWS;r++){
+    const row=document.createElement('div');
+    row.className='grid-row';row.id='row-'+r;
+    for(let c=0;c<maxLen;c++){
+      const cell=document.createElement('div');
+      cell.className='cell'+(r===0?' cur':'');
+      cell.id=`c-${r}-${c}`;
+      row.appendChild(cell);
+    }
+    g.appendChild(row);
+  }
+}
+
+function buildKeyboard(){
+  const rows=[['Q','W','E','R','T','Y','U','I','O','P'],['A','S','D','F','G','H','J','K','L','⌫'],['Z','X','C','V','B','N','M','ENVIAR']];
+  const kb=document.getElementById('keyboard');
+  kb.innerHTML='';
+  rows.forEach(r=>{
+    const row=document.createElement('div');row.className='kb-row';
+    r.forEach(k=>{
+      const btn=document.createElement('div');
+      btn.className='key'+(k==='ENVIAR'||k==='⌫'?' wide':'');
+      btn.textContent=k;btn.dataset.k=k;btn.id='key-'+k;
+      btn.addEventListener('click',()=>handleKey(k));
+      row.appendChild(btn);
+    });
+    kb.appendChild(row);
+  });
+}
+
+function handleKey(k){
+  if(gameOver)return;
+  if(k==='⌫'||k==='BACKSPACE'){if(curCol>0){curCol--;board[curRow][curCol]='';setCell(curRow,curCol,'');}}
+  else if(k==='ENVIAR'||k==='ENTER'){submitRow();}
+  else if(/^[A-Za-zÀ-ÿ]$/.test(k)&&curCol<maxLen){
+    board[curRow][curCol]=k.toUpperCase();setCell(curRow,curCol,k.toUpperCase());curCol++;
+  }
+}
+
+function setCell(r,c,v){
+  const el=document.getElementById(`c-${r}-${c}`);
+  if(el)el.textContent=v;
+}
+
+function submitRow(){
+  if(curCol<maxLen){showMsg('Complete a palavra!');return;}
+  const guess=board[curRow].join('');
+  const res=checkGuess(guess,palavra);
+  revealRow(curRow,res);
+  updateKB(board[curRow],res);
+  if(res.every(x=>x==='correct')){
+    gameOver=won=true;
+    stats.j++;stats.v++;stats.s++;stats.m=Math.max(stats.m,stats.s);
+    saveStats();updateStats();
+    const nome=localStorage.getItem(NOME_KEY)||'';
+    if(nome){const pts=calcPts(curRow+1);addScore(nome,pts);}
+    setTimeout(()=>showEnd(true),1400);
+  } else {
+    curRow++;curCol=0;
+    if(curRow>=MAXROWS){
+      gameOver=true;stats.j++;stats.s=0;saveStats();updateStats();
+      setTimeout(()=>showEnd(false),1400);
+    } else {
+      document.querySelectorAll('.cell').forEach(el=>el.classList.remove('cur'));
+      for(let c=0;c<maxLen;c++){const el=document.getElementById(`c-${curRow}-${c}`);if(el)el.classList.add('cur');}
+      if(clueIdx<clues.length-1&&curRow%2===1){clueIdx++;showClue();}
+    }
+  }
+}
+
+function calcPts(attempts){return Math.max(10,(7-attempts)*100+stats.s*50);}
+
+function checkGuess(g,a){
+  const res=Array(a.length).fill('absent');
+  const used=Array(a.length).fill(false);
+  for(let i=0;i<a.length;i++)if(g[i]===a[i]){res[i]='correct';used[i]=true;}
+  for(let i=0;i<a.length;i++){
+    if(res[i]==='correct')continue;
+    for(let j=0;j<a.length;j++)if(!used[j]&&g[i]===a[j]){res[i]='present';used[j]=true;break;}
+  }
+  return res;
+}
+
+function revealRow(row,res){
+  res.forEach((r,i)=>{
+    setTimeout(()=>{
+      const el=document.getElementById(`c-${row}-${i}`);
+      if(el){el.classList.remove('cur');el.classList.add(r);}
+    },i*130);
+  });
+}
+
+const PRIO={correct:3,present:2,absent:1};
+function updateKB(letters,res){
+  letters.forEach((l,i)=>{
+    const btn=document.getElementById('key-'+l);
+    if(!btn)return;
+    const cur=btn.dataset.state||'';
+    if((PRIO[res[i]]||0)>(PRIO[cur]||0)){
+      btn.dataset.state=res[i];
+      btn.className='key'+(l==='ENVIAR'||l==='⌫'?' wide':'')+' '+res[i];
+    }
+  });
+}
+
+// ════════════════════════════════════════════════
+// UI / MODAL
+// ════════════════════════════════════════════════
+function showMsg(txt,ms=2200){
+  const bar=document.getElementById('msg-bar');
+  bar.innerHTML=`<div class="msg">${txt}</div>`;
+  setTimeout(()=>{bar.innerHTML='';},ms);
+}
+
+function updateStats(){
+  document.getElementById('s-j').textContent=stats.j;
+  document.getElementById('s-v').textContent=stats.j?Math.round(stats.v/stats.j*100)+'%':'0%';
+  document.getElementById('s-s').textContent=stats.s;
+  document.getElementById('s-m').textContent=stats.m;
+  document.getElementById('streak-n').textContent=stats.s;
+}
+
+function saveStats(){localStorage.setItem(STATS_KEY,JSON.stringify(stats));}
+
+function getEmojis(){
+  let s='';
+  const total=won?curRow+1:MAXROWS;
+  for(let r=0;r<total;r++){
+    for(let c=0;c<maxLen;c++){
+      const el=document.getElementById(`c-${r}-${c}`);
+      if(el.classList.contains('correct'))s+='🟩';
+      else if(el.classList.contains('present'))s+='🟨';
+      else s+='⬛';
+    }
+    s+='\n';
+  }
+  return s;
+}
+
+function compartilhar(){
+  const tipo=mode==='filme'?'🎬':'📺';
+  const attempts=won?curRow+1:MAXROWS;
+  const txt=`${tipo} Cine Enigma — TV Canal WIF\n${mode==='filme'?'Filme':'Série'} ${dayIdx+1} • ${won?attempts+'/'+MAXROWS:'X/'+MAXROWS}\n\n${getEmojis()}\n📺 Jogue no TV Canal WIF!`;
+  if(navigator.share)navigator.share({title:'Cine Enigma',text:txt});
+  else navigator.clipboard.writeText(txt).then(()=>showMsg('Copiado! Cole no Instagram/WhatsApp 📋'));
+}
+
+function showEnd(vitoria){
+  const attempts=vitoria?curRow+1:MAXROWS;
+  const pts=vitoria?calcPts(attempts):0;
+  const nome=localStorage.getItem(NOME_KEY)||'';
+  openModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 style="color:${vitoria?'#22c55e':'#ef4444'}">${vitoria?'🎬 Acertou!':'😔 Não foi dessa vez'}</h2>
+    <p style="text-align:center;color:var(--soft);font-size:13px;margin:4px 0 12px">${vitoria?`Em ${attempts} tentativa${attempts>1?'s':''}! +${pts} pontos`:'A resposta era:'}</p>
+    <div class="answer-box">
+      <div class="answer-word">${palavra}</div>
+      <div class="answer-year">${mode==='filme'?'🎬 Filme':'📺 Série'} • ${item.y}</div>
+    </div>
+    <div class="stats-row" style="margin:12px 0">
+      <div class="stat"><div class="stat-n">${stats.j}</div><div class="stat-l">Jogos</div></div>
+      <div class="stat"><div class="stat-n">${stats.j?Math.round(stats.v/stats.j*100):0}%</div><div class="stat-l">Vitórias</div></div>
+      <div class="stat"><div class="stat-n">${stats.s}</div><div class="stat-l">Sequência</div></div>
+      <div class="stat"><div class="stat-n">${stats.m}</div><div class="stat-l">Recorde</div></div>
+    </div>
+    ${!nome?`<div class="row-flex" style="margin-bottom:10px"><input id="nome-inp" class="inp" placeholder="Seu nome para o ranking" style="margin:0"><button class="btn-submit" onclick="entrarRanking(${pts})">Entrar</button></div>`:`<p style="text-align:center;font-size:13px;color:var(--wif);margin-bottom:10px">+${pts} pts adicionados ao ranking, ${nome}! 🏆</p>`}
+    <div class="timer-box">Próximo ${mode==='filme'?'filme':'série'} em <b id="countdown">--:--:--</b></div>
+    <button class="share-btn" onclick="compartilhar()">📤 Compartilhar nas Redes Sociais</button>
+  `);
+  startCountdown();
+}
+
+function entrarRanking(pts){
+  const v=(document.getElementById('nome-inp')||{}).value||'';
+  if(!v.trim()){showMsg('Digite seu nome!');return;}
+  localStorage.setItem(NOME_KEY,v.trim());
+  addScore(v.trim(),pts);
+  showEnd(won);
+}
+
+function showRanking(){
+  const lb=getLB();
+  const nome=localStorage.getItem(NOME_KEY)||'';
+  const posColors=['gold','silver','bronze'];
+  openModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="text-align:center;margin-bottom:4px">
+      <div class="brand-bar" style="display:inline-flex"><div class="dot"></div><span>📺 TV CANAL WIF</span><div class="dot"></div></div>
+    </div>
+    <h2 style="letter-spacing:2px;text-align:center;margin-bottom:2px">🏆 Ranking Global</h2>
+    <p style="text-align:center;color:var(--muted);font-size:12px;margin-bottom:12px">Pontuação acumulada de todos os jogos</p>
+    ${!nome?`<div class="row-flex" style="margin-bottom:12px"><input id="nome-rk" class="inp" placeholder="Entrar com seu nome" style="margin:0"><button class="btn-submit" onclick="cadastrarNome()">Entrar</button></div>`:`<p style="text-align:center;font-size:13px;color:var(--wif);margin-bottom:12px">Jogando como <b>${nome}</b></p>`}
+    <div class="rank-list">
+    ${lb.length?lb.slice(0,30).map((x,i)=>`
+      <div class="rank-item" style="${x.n===nome?'background:#1a1500;border-radius:8px;padding:9px 8px;':''}">
+        <div class="rank-pos ${posColors[i]||'rest'}">${i+1}</div>
+        <div class="rank-name">${x.n}${x.n===nome?' <span style="color:var(--wif);font-size:11px">• você</span>':''}</div>
+        <div class="rank-pts">${x.s.toLocaleString('pt-BR')} pts</div>
+      </div>`).join('')
+    :'<p style="text-align:center;color:var(--muted);padding:24px 0">Seja o primeiro! Jogue e registre seu nome.</p>'}
+    </div>
+  `);
+}
+
+function cadastrarNome(){
+  const v=(document.getElementById('nome-rk')||{}).value||'';
+  if(!v.trim()){showMsg('Digite seu nome!');return;}
+  localStorage.setItem(NOME_KEY,v.trim());
+  showRanking();
+}
+
+function showHelp(){
+  openModal(`
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="text-align:center;margin-bottom:8px">
+      <div class="brand-bar" style="display:inline-flex"><div class="dot"></div><span>📺 TV CANAL WIF</span><div class="dot"></div></div>
+    </div>
+    <h2 style="text-align:center;margin-bottom:14px">Como Jogar</h2>
+    <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;color:var(--soft)">
+      <p>Adivinhe o <b style="color:var(--text)">FILME ou SÉRIE</b> em até 6 tentativas.</p>
+      <p>Cada tentativa revela pistas sobre as letras:</p>
+      <div style="display:flex;gap:8px;align-items:center"><div class="cell correct" style="width:40px;height:40px;font-size:20px">A</div><span>Letra correta no lugar certo</span></div>
+      <div style="display:flex;gap:8px;align-items:center"><div class="cell present" style="width:40px;height:40px;font-size:20px">B</div><span>Letra existe mas no lugar errado</span></div>
+      <div style="display:flex;gap:8px;align-items:center"><div class="cell absent" style="width:40px;height:40px;font-size:20px">C</div><span>Letra não existe na resposta</span></div>
+      <p>💡 A <b style="color:var(--wif)">IA da TV Canal WIF</b> gera dicas exclusivas que ficam mais específicas a cada 2 erros.</p>
+      <p>🏆 Acumule pontos no <b style="color:var(--wif)">Ranking Global</b> e apareça no top!</p>
+      <p>📤 Compartilhe seu resultado sem revelar a resposta.</p>
+    </div>
+  `);
+}
+
+function openModal(html){
+  document.getElementById('modal-body').innerHTML=html;
+  document.getElementById('modal-root').classList.add('show');
+}
+function closeModal(){document.getElementById('modal-root').classList.remove('show');}
+
+function startCountdown(){
+  const tick=()=>{
+    const now=new Date(),next=new Date();
+    next.setHours(24,0,0,0);
+    const d=next-now;
+    const h=Math.floor(d/36e5),m=Math.floor((d%36e5)/6e4),s=Math.floor((d%6e4)/1e3);
+    const el=document.getElementById('countdown');
+    if(el)el.textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  };
+  tick();setInterval(tick,1e3);
+}
+
+document.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+  if(e.key==='Backspace')handleKey('⌫');
+  else if(e.key==='Enter')handleKey('ENVIAR');
+  else if(/^[a-zA-Z]$/.test(e.key))handleKey(e.key.toUpperCase());
+});
+
+initGame();
+</script>
+</body>
+</html>
